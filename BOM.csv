@@ -2,7 +2,6 @@ component,quantity,purpose,purchase_link,price_usd
 jetson nano,1,runs the map and camera and search code - check model,already have,0.00
 intel realsense d455,1,camera to see survivors,already have,0.00
 cube orange with carrier board,1,flight controller,already have,0.00
-power brick mini for cube,1,powers the cube and reads battery - comes in the cube standard set so check the box,comes with cube orange,0.00
 f450 frame with pcb and landing gear,1,body and power distribution plate,https://robu.in/product/q450-quadcopter-framepcb-version-with-integrated-pcb-plastic-landing-gear-combo-kit-2/,9.99
 emax eco ii 2807 1700kv motor,4,spins the 7 inch props,already have,0.00
 40a 2-6s esc,4,runs the motors,https://robu.in/product/40a-2-6s-esc-3-5mm-banana-connector/,9.73

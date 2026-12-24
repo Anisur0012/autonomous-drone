@@ -1,0 +1,1301 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>AirMouse Ground Station</title>
+    <style>
+      :root {
+        --bg: #101720;
+        --panel: #18212c;
+        --line: #2b3846;
+        --ink: #edf2f6;
+        --dim: #9dacba;
+        --orange: #ff8a34;
+        --green: #3fd28a;
+        --blue: #62b4ff;
+        --num: ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          15px/1.4 -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+        height: 100vh;
+        display: grid;
+        grid-template-rows: auto 1fr;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 28px;
+        padding: 12px 20px;
+        border-bottom: 1px solid var(--line);
+        flex-wrap: wrap;
+      }
+      h1 {
+        font-size: 17px;
+        margin: 0;
+        font-weight: 650;
+      }
+      #status {
+        padding: 5px 12px;
+        border-radius: 5px;
+        background: #26384a;
+        font-weight: 600;
+      }
+      #status.complete {
+        background: #14583a;
+      }
+      #status.incomplete,
+      #status.lost {
+        background: #7a3320;
+      }
+      #detail {
+        color: var(--dim);
+        flex: 1;
+        min-width: 120px;
+      }
+      .stat {
+        text-align: right;
+      }
+      .stat b {
+        display: block;
+        font: 600 24px/1.1 var(--num);
+        font-variant-numeric: tabular-nums;
+      }
+      .stat span {
+        color: var(--dim);
+        font-size: 12px;
+      }
+      main {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 380px;
+        min-height: 0;
+      }
+      #mapbox {
+        position: relative;
+        min-height: 0;
+        min-width: 0;
+        container-type: size;
+      }
+      #panes {
+        display: grid;
+        width: 100%;
+        height: 100%;
+        grid-template-columns: 1fr 1fr;
+      }
+      #panes[data-view="2d"],
+      #panes[data-view="3d"] {
+        grid-template-columns: 1fr;
+      }
+      #panes[data-view="2d"] #pane3,
+      #panes[data-view="3d"] #pane2 {
+        display: none;
+      }
+      .pane {
+        position: relative;
+        min-width: 0;
+        min-height: 0;
+      }
+      #pane3 {
+        border-left: 1px solid var(--line);
+      }
+      @container (max-aspect-ratio:5/4) {
+        #panes[data-view="both"] {
+          grid-template-columns: 1fr;
+          grid-template-rows: 1fr 1fr;
+        }
+        #panes[data-view="both"] #pane3 {
+          border-left: 0;
+          border-top: 1px solid var(--line);
+        }
+      }
+      #map3 {
+        cursor: grab;
+        touch-action: none;
+      }
+      #map3:active {
+        cursor: grabbing;
+      }
+      #map3:focus-visible {
+        outline: 2px solid var(--blue);
+        outline-offset: -2px;
+      }
+      #lab3 {
+        pointer-events: none;
+      }
+      #tip3 {
+        position: absolute;
+        right: 12px;
+        top: 10px;
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        font-size: 12px;
+        color: var(--dim);
+      }
+      #tip3 span {
+        background: #101720dd;
+        padding: 4px 8px;
+        border-radius: 5px;
+      }
+      #tip3 button {
+        padding: 3px 9px;
+        background: #101720dd;
+      }
+      #no3d {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        color: var(--dim);
+      }
+      #no3d[hidden] {
+        display: none;
+      }
+      canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      #pane3 canvas {
+        height: calc(100% - 40px);
+      }
+      #legend {
+        position: absolute;
+        left: 16px;
+        bottom: 12px;
+        display: flex;
+        gap: 16px;
+        font-size: 12px;
+        color: var(--dim);
+        background: #101720dd;
+        padding: 5px 9px;
+        border-radius: 5px;
+        flex-wrap: wrap;
+      }
+      #legend i {
+        display: inline-block;
+        width: 18px;
+        height: 0;
+        border-top: 3px solid;
+        vertical-align: middle;
+        margin-right: 5px;
+      }
+      aside {
+        border-left: 1px solid var(--line);
+        background: var(--panel);
+        overflow: auto;
+        padding: 14px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      #stop {
+        background: #7a2020;
+        border-color: #b23a3a;
+        font-weight: 600;
+        padding: 9px 14px;
+      }
+      #stop:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      h2 {
+        font-size: 14px;
+        margin: 0 0 8px;
+        font-weight: 600;
+      }
+      #camera {
+        display: block;
+        width: 100%;
+        aspect-ratio: 16/10;
+        object-fit: contain;
+        background: #0b1016;
+        border-radius: 5px;
+      }
+      .modes {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+      }
+      button {
+        font: inherit;
+        color: var(--ink);
+        background: none;
+        border: 1px solid var(--line);
+        border-radius: 5px;
+        padding: 7px 6px;
+        cursor: pointer;
+      }
+      button:hover {
+        border-color: var(--dim);
+      }
+      button:focus-visible {
+        outline: 2px solid var(--blue);
+        outline-offset: 1px;
+      }
+      button[aria-pressed="true"] {
+        background: #2a3d50;
+        border-color: var(--blue);
+      }
+      #list {
+        display: grid;
+        gap: 6px;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 36px 48px 1fr auto;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        text-align: left;
+        padding: 8px 10px;
+      }
+      .row b {
+        color: var(--orange);
+      }
+      .row .box {
+        font: 600 19px var(--num);
+      }
+      .row small {
+        color: var(--dim);
+        display: block;
+      }
+      .row .len {
+        font-family: var(--num);
+        text-align: right;
+      }
+      .missing {
+        color: var(--dim);
+        border: 1px dashed var(--line);
+        border-radius: 5px;
+        padding: 9px 10px;
+      }
+      .new {
+        animation: pop 1.6s;
+      }
+      @keyframes pop {
+        0%,
+        60% {
+          background: #4a3020;
+          border-color: var(--orange);
+        }
+      }
+      #route {
+        margin: 0;
+        color: var(--dim);
+      }
+      #route strong {
+        color: var(--green);
+        font-size: 17px;
+      }
+      @media (max-width: 850px) {
+        body {
+          height: auto;
+        }
+        main {
+          grid-template-columns: 1fr;
+        }
+        #mapbox {
+          height: 100vw;
+        }
+        aside {
+          border-left: 0;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .new {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>AirMouse Ground Station</h1>
+      <div id="status" role="status">Connecting</div>
+      <div id="detail"></div>
+      <div class="stat"><b id="found">0/6</b><span>survivors</span></div>
+      <div class="stat"><b id="time">00:00</b><span>mission time</span></div>
+      <div class="stat"><b id="dist">0 m</b><span>flown</span></div>
+      <div class="stat"><b id="height">0.0 m</b><span>height</span></div>
+      <div class="stat"><b id="battery">100%</b><span>battery</span></div>
+      <div class="stat" id="touchbox" hidden>
+        <b id="touches">0</b><span>wall touches (sim)</span>
+      </div>
+      <button id="stop">Land now</button>
+    </header>
+    <main>
+      <div id="mapbox">
+        <div id="panes" data-view="both">
+          <div class="pane" id="pane2">
+            <canvas
+              id="map"
+              aria-label="Live 2D map with survivor locations and rescue paths"
+            ></canvas>
+          </div>
+          <div class="pane" id="pane3">
+            <canvas
+              id="map3"
+              tabindex="0"
+              aria-label="3D view of the same map. Arrow keys turn it, plus and minus zoom."
+            ></canvas
+            ><canvas id="lab3" aria-hidden="true"></canvas>
+            <div id="no3d" hidden>3D needs WebGL, which this browser has turned off.</div>
+            <div id="tip3">
+              <span>Drag to turn, scroll to zoom. Wall height is not measured.</span
+              ><button id="reset3">Reset view</button>
+            </div>
+          </div>
+        </div>
+        <div id="legend">
+          <span style="color: #62b4ff"><i></i>Travelled</span
+          ><span style="color: #b58cff"><i style="border-top-style: dashed"></i>Next route</span
+          ><span style="color: #3fd28a"><i></i>Rescue path</span>
+        </div>
+      </div>
+      <aside>
+        <section>
+          <h2>Live camera</h2>
+          <img id="camera" alt="Waiting for camera image" />
+        </section>
+        <section>
+          <h2>Map view</h2>
+          <div class="modes">
+            <button data-view-as="2d">2D</button><button data-view-as="both">2D and 3D</button
+            ><button data-view-as="3d">3D</button>
+          </div>
+        </section>
+        <section>
+          <h2>Show on map</h2>
+          <div class="modes">
+            <button data-mode="live">Search</button><button data-mode="each">Each survivor</button
+            ><button data-mode="tour">Route to all</button>
+          </div>
+        </section>
+        <section>
+          <h2>Shortest route to all</h2>
+          <p id="route">Appears once a survivor is found.</p>
+        </section>
+        <section>
+          <h2>Survivors found</h2>
+          <div id="list"></div>
+        </section>
+      </aside>
+    </main>
+    <script>
+      const SNAP = /*SNAPSHOT*/null,
+        $ = (id) => document.getElementById(id),
+        cv = $("map"),
+        cx = cv.getContext("2d");
+      let S = null,
+        img = null,
+        ver = -1,
+        mode = "live",
+        picked = null,
+        chosen = false,
+        known = new Set(),
+        fails = 0,
+        first = true;
+      const words = {
+        waiting: "Waiting",
+        explore: "Waiting",
+        search: "Searching",
+        return: "Returning home",
+        complete: "Mission complete",
+        incomplete: "Mission incomplete",
+        aborted: "Landed by operator",
+      };
+      const name = (id) => "S" + String(id).padStart(2, "0");
+      document.querySelectorAll("[data-mode]").forEach(
+        (b) =>
+          (b.onclick = () => {
+            mode = b.dataset.mode;
+            picked = null;
+            chosen = true;
+            ui();
+          }),
+      );
+      const setView = (v) => {
+        $("panes").dataset.view = v;
+        document
+          .querySelectorAll("[data-view-as]")
+          .forEach((b) => b.setAttribute("aria-pressed", b.dataset.viewAs === v));
+      };
+      document.querySelectorAll("[data-view-as]").forEach(
+        (b) =>
+          (b.onclick = () => {
+            setView(b.dataset.viewAs);
+            draw();
+          }),
+      );
+      setView("both");
+      function edge(s) {
+        const [hx, hy] = S.home_in_arena,
+          x = s.x + hx,
+          y = s.y + hy,
+          f = (v) => v - Math.floor(v),
+          o = [];
+        const box = (a, b) => String.fromCharCode(65 + Math.floor(a)) + (Math.floor(b) + 1);
+        const dx = f(x) < 0.15 ? -0.2 : f(x) > 0.85 ? 0.2 : 0,
+          dy = f(y) < 0.15 ? -0.2 : f(y) > 0.85 ? 0.2 : 0;
+        if (dx) o.push(box(x + dx, y));
+        if (dy) o.push(box(x, y + dy));
+        return o.length ? ", near " + o.join(", ") : "";
+      }
+      $("stop").onclick = () => {
+        if (confirm("Land the drone where it is and end the mission?"))
+          fetch("/abort", { method: "POST", headers: { "X-AirMouse": "land" } });
+      };
+      function pick(id) {
+        picked = picked === id ? null : id;
+        mode = "each";
+        chosen = true;
+        ui();
+      }
+      function ui() {
+        if (!S) return;
+        const n = S.survivors.length,
+          r = S.rescue,
+          t = r && r.tour;
+        if (S.phase === "terminal" && !chosen) mode = "tour";
+        $("status").textContent = words[S.status] || S.status;
+        $("status").className = S.status;
+        $("detail").textContent = S.detail;
+        $("found").textContent = n + "/" + S.goal;
+        const e = Math.floor(S.elapsed);
+        $("time").textContent =
+          String(Math.floor(e / 60)).padStart(2, "0") + ":" + String(e % 60).padStart(2, "0");
+        $("dist").textContent = Math.round(S.distance_m) + " m";
+        $("height").textContent = S.height.toFixed(1) + " m";
+        $("battery").textContent = Math.round(S.battery * 100) + "%";
+        $("touchbox").hidden = S.touches === null;
+        $("touches").textContent = S.touches;
+        $("stop").disabled = S.phase === "terminal";
+        document
+          .querySelectorAll("[data-mode]")
+          .forEach((b) => b.setAttribute("aria-pressed", b.dataset.mode === mode));
+        const key = JSON.stringify([
+          S.survivors,
+          r && Object.values(r.each).map((v) => v.length_m),
+          picked,
+        ]);
+        if ($("list").dataset.key !== key) {
+          $("list").dataset.key = key;
+          $("list").replaceChildren(
+            ...S.survivors.map((s) => {
+              const b = document.createElement("button"),
+                p = r && r.each[s.id];
+              b.className = "row" + (!first && !known.has(s.id) ? " new" : "");
+              b.setAttribute("aria-pressed", picked === s.id);
+              b.innerHTML = `<b>${name(s.id)}</b><span class="box">${s.box || "–"}</span><span>${s.x.toFixed(2)}, ${s.y.toFixed(2)} m<small>${Math.round(s.confidence * 100)}% sure${edge(s)}</small></span><span class="len">${p ? p.length_m.toFixed(1) + " m" : r && r.unreachable.includes(s.id) ? "no path" : "…"}<small>from entry</small></span>`;
+              b.onclick = () => pick(s.id);
+              known.add(s.id);
+              return b;
+            }),
+          );
+          if (n < S.goal) {
+            const d = document.createElement("div");
+            d.className = "missing";
+            d.textContent = `${S.goal - n} still to find`;
+            $("list").append(d);
+          }
+        }
+        $("route").innerHTML = t
+          ? `<strong>${t.length_m.toFixed(1)} m</strong><br>Entry → ${t.order.map(name).join(" → ")}` +
+            (r.unreachable.length
+              ? `<br>No mapped path yet: ${r.unreachable.map(name).join(", ")}`
+              : "")
+          : "Appears once a survivor is found.";
+        first = false;
+        draw();
+      }
+      function draw() {
+        draw2();
+        G3.draw();
+      }
+      function draw2() {
+        const q = devicePixelRatio || 1,
+          W = cv.clientWidth,
+          H = cv.clientHeight;
+        if (cv.width !== Math.round(W * q) || cv.height !== Math.round(H * q)) {
+          cv.width = Math.round(W * q);
+          cv.height = Math.round(H * q);
+        }
+        cx.setTransform(q, 0, 0, q, 0, 0);
+        cx.clearRect(0, 0, W, H);
+        if (!S || !W || !H) return;
+        const A = S.arena,
+          [hx, hy] = S.home_in_arena,
+          k = Math.min((W - 60) / A, (H - 92) / A),
+          ox = (W - A * k) / 2 + 8,
+          oy = (H - 46 - A * k) / 2 + A * k + 2;
+        const X = (x) => ox + (x + hx) * k,
+          Y = (y) => oy - (y + hy) * k;
+        cx.fillStyle = "#22303d";
+        cx.fillRect(ox, oy - A * k, A * k, A * k);
+        if (img && S.map) {
+          cx.imageSmoothingEnabled = false;
+          cx.drawImage(img, X(S.map.x), Y(S.map.y + S.map.h), S.map.w * k, S.map.h * k);
+        }
+        cx.strokeStyle = "rgba(95,125,150,.34)";
+        cx.lineWidth = 1;
+        cx.beginPath();
+        for (let i = 0; i <= A; i++) {
+          cx.moveTo(ox + i * k, oy);
+          cx.lineTo(ox + i * k, oy - A * k);
+          cx.moveTo(ox, oy - i * k);
+          cx.lineTo(ox + A * k, oy - i * k);
+        }
+        cx.stroke();
+        cx.fillStyle = "#9dacba";
+        cx.font = "12px ui-monospace,Menlo,monospace";
+        cx.textAlign = "center";
+        cx.textBaseline = "middle";
+        for (let i = 0; i < A; i++) {
+          cx.fillText(String.fromCharCode(65 + i), ox + (i + 0.5) * k, oy + 11);
+          cx.fillText(i + 1, ox - 14, oy - (i + 0.5) * k);
+        }
+        S.survivors.forEach((s) => {
+          if (s.box) {
+            cx.fillStyle = "rgba(255,138,52,.28)";
+            cx.fillRect(ox + Math.floor(s.x + hx) * k, oy - (Math.floor(s.y + hy) + 1) * k, k, k);
+          }
+        });
+        const line = (p, c, w, d = []) => {
+          if (!p || p.length < 2) return;
+          cx.strokeStyle = c;
+          cx.lineWidth = w;
+          cx.setLineDash(d);
+          cx.lineJoin = cx.lineCap = "round";
+          cx.beginPath();
+          p.forEach((v, i) => cx[i ? "lineTo" : "moveTo"](X(v[0]), Y(v[1])));
+          cx.stroke();
+          cx.setLineDash([]);
+        };
+        const path = (p, w) => {
+          line(p, "#0c5f3a", w + 3);
+          line(p, "#22b872", w);
+        };
+        if (mode === "live") {
+          line(S.trail, "#3d8fdc", 2);
+          if (S.phase !== "terminal") line(S.plan, "#8f5cf0", 2.5, [6, 5]);
+        }
+        const r = S.rescue;
+        if (r && mode === "each")
+          Object.entries(r.each).forEach(([id, v]) => {
+            if (picked === null || picked == id) path(v.path, picked == id ? 5 : 3);
+          });
+        if (r && r.tour && mode === "tour") {
+          path(r.tour.path, 4);
+          arrows(r.tour.path, X, Y);
+        }
+        cx.fillStyle = "#13a35d";
+        cx.beginPath();
+        cx.arc(X(0), Y(0), k * 0.27, 0, 7);
+        cx.fill();
+        cx.fillStyle = "#fff";
+        cx.font = "700 11px sans-serif";
+        cx.fillText("IN", X(0), Y(0));
+        S.survivors.forEach((s) => {
+          const stop = mode === "tour" && r && r.tour ? r.tour.order.indexOf(s.id) + 1 : 0,
+            R = Math.max(9, k * 0.27);
+          cx.fillStyle = "#f0701a";
+          cx.strokeStyle = "#fff";
+          cx.lineWidth = 2;
+          cx.beginPath();
+          cx.arc(X(s.x), Y(s.y), R, 0, 7);
+          cx.fill();
+          cx.stroke();
+          cx.fillStyle = "#fff";
+          cx.font = `700 ${Math.max(11, k * 0.28)}px sans-serif`;
+          cx.fillText(stop || s.id, X(s.x), Y(s.y) + 0.5);
+          const t = `${name(s.id)}  ${s.box || ""}`;
+          cx.font = "600 12px sans-serif";
+          const w = cx.measureText(t).width + 10,
+            ly = Y(s.y) - R - 12;
+          cx.fillStyle = "#16202be8";
+          cx.fillRect(X(s.x) - w / 2, ly - 9, w, 18);
+          cx.fillStyle = "#ffb27a";
+          cx.fillText(t, X(s.x), ly);
+        });
+        if (S.pose) {
+          const [a, b, h] = S.pose;
+          cx.save();
+          cx.translate(X(a), Y(b));
+          cx.rotate(-h);
+          cx.fillStyle = "#1673d1";
+          cx.strokeStyle = "#fff";
+          cx.lineWidth = 2;
+          const m = k * 0.159,
+            q = k * 0.104;
+          for (const [a, b] of [
+            [m, m],
+            [m, -m],
+            [-m, m],
+            [-m, -m],
+          ]) {
+            cx.beginPath();
+            cx.arc(a, b, q, 0, 7);
+            cx.fill();
+            cx.stroke();
+          }
+          cx.fillStyle = "#ffb020";
+          cx.beginPath();
+          cx.moveTo(k * 0.3, 0);
+          cx.lineTo(-k * 0.08, k * 0.1);
+          cx.lineTo(-k * 0.08, -k * 0.1);
+          cx.closePath();
+          cx.fill();
+          cx.stroke();
+          cx.restore();
+        }
+      }
+      function arrows(p, X, Y) {
+        let next = 1.2,
+          run = 0;
+        cx.fillStyle = "#0b4a2d";
+        for (let i = 1; i < p.length; i++) {
+          const [a, b] = p[i - 1],
+            [c, d] = p[i],
+            L = Math.hypot(c - a, d - b);
+          while (next < run + L) {
+            const t = (next - run) / L;
+            cx.save();
+            cx.translate(X(a + (c - a) * t), Y(b + (d - b) * t));
+            cx.rotate(-Math.atan2(d - b, c - a));
+            cx.beginPath();
+            cx.moveTo(8, 0);
+            cx.lineTo(-5, 6);
+            cx.lineTo(-5, -6);
+            cx.fill();
+            cx.restore();
+            next += 2;
+          }
+          run += L;
+        }
+      }
+      const G3 = (() => {
+        const c3 = $("map3"),
+          lab = $("lab3"),
+          lx = lab.getContext("2d"),
+          gl = c3.getContext("webgl", { antialias: true, alpha: false }),
+          WALL = 1,
+          HOMEVIEW = { az: -1.8, el: 0.98, zoom: 1, tx: 0, ty: 0 };
+        let view = { ...HOMEVIEW },
+          wallN = 0,
+          last = null,
+          seen = "",
+          M = null,
+          W = 0,
+          H = 0;
+        if (!gl) {
+          $("no3d").hidden = false;
+          return { map() {}, draw() {} };
+        }
+        const sh = (t, s) => {
+            const o = gl.createShader(t);
+            gl.shaderSource(o, s);
+            gl.compileShader(o);
+            return o;
+          },
+          pr = gl.createProgram();
+        gl.attachShader(
+          pr,
+          sh(
+            gl.VERTEX_SHADER,
+            "attribute vec3 p;attribute vec4 c;uniform mat4 m;varying vec4 v;void main(){gl_Position=m*vec4(p,1.);v=c;}",
+          ),
+        );
+        gl.attachShader(
+          pr,
+          sh(
+            gl.FRAGMENT_SHADER,
+            "precision mediump float;varying vec4 v;uniform float a;void main(){gl_FragColor=vec4(v.rgb,v.a*a);}",
+          ),
+        );
+        gl.linkProgram(pr);
+        gl.useProgram(pr);
+        const P = gl.getAttribLocation(pr, "p"),
+          C = gl.getAttribLocation(pr, "c"),
+          UM = gl.getUniformLocation(pr, "m"),
+          UA = gl.getUniformLocation(pr, "a");
+        gl.enableVertexAttribArray(P);
+        gl.enableVertexAttribArray(C);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        gl.clearColor(16 / 255, 23 / 255, 32 / 255, 1);
+        const fixed = gl.createBuffer(),
+          moving = gl.createBuffer();
+        const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+        const quad = (o, a, b, c, d, k, s = 1, al = 1) => {
+          for (const v of [a, b, c, a, c, d])
+            o.push(v[0], v[1], v[2], k[0] * s, k[1] * s, k[2] * s, al);
+        };
+        const box = (
+          o,
+          x0,
+          y0,
+          x1,
+          y1,
+          z0,
+          z1,
+          k,
+          top = k,
+          see = [1, 1, 1, 1],
+          h = 0,
+          cx = 0,
+          cy = 0,
+        ) => {
+          const co = Math.cos(h),
+            si = Math.sin(h),
+            t = (x, y, z) =>
+              h || cx || cy ? [cx + co * x - si * y, cy + si * x + co * y, z] : [x, y, z];
+          quad(o, t(x0, y0, z1), t(x1, y0, z1), t(x1, y1, z1), t(x0, y1, z1), top);
+          if (see[0]) quad(o, t(x0, y0, z0), t(x1, y0, z0), t(x1, y0, z1), t(x0, y0, z1), k, 1);
+          if (see[1]) quad(o, t(x0, y1, z0), t(x1, y1, z0), t(x1, y1, z1), t(x0, y1, z1), k, 0.8);
+          if (see[2]) quad(o, t(x0, y0, z0), t(x0, y1, z0), t(x0, y1, z1), t(x0, y0, z1), k, 0.72);
+          if (see[3]) quad(o, t(x1, y0, z0), t(x1, y1, z0), t(x1, y1, z1), t(x1, y0, z1), k, 0.88);
+        };
+        const disc = (o, x, y, z, r, k, al = 1) => {
+          for (let i = 0; i < 16; i++) {
+            const a = (i * Math.PI) / 8,
+              b = a + Math.PI / 8;
+            o.push(
+              x,
+              y,
+              z,
+              ...k,
+              al,
+              x + r * Math.cos(a),
+              y + r * Math.sin(a),
+              z,
+              ...k,
+              al,
+              x + r * Math.cos(b),
+              y + r * Math.sin(b),
+              z,
+              ...k,
+              al,
+            );
+          }
+        };
+        const ribbon = (o, p, z, w, k) => {
+          if (!p) return;
+          for (let i = 1; i < p.length; i++) {
+            const [a, b] = p[i - 1],
+              [c, d] = p[i],
+              L = Math.hypot(c - a, d - b);
+            if (L < 1e-6) continue;
+            const u = ((c - a) / L) * w,
+              v = ((d - b) / L) * w;
+            quad(o, [a + v, b - u, z], [c + v, d - u, z], [c - v, d + u, z], [a - v, b + u, z], k);
+            disc(o, c, d, z, w, k);
+          }
+        };
+        const dashes = (o, p, z, w, k) => {
+          if (!p) return;
+          let on = true,
+            left = 0.22;
+          for (let i = 1; i < p.length; i++) {
+            let [a, b] = p[i - 1];
+            const [c, d] = p[i];
+            let L = Math.hypot(c - a, d - b);
+            while (L > 1e-6) {
+              const s = Math.min(L, left),
+                x = a + ((c - a) * s) / L,
+                y = b + ((d - b) * s) / L;
+              if (on)
+                ribbon(
+                  o,
+                  [
+                    [a, b],
+                    [x, y],
+                  ],
+                  z,
+                  w,
+                  k,
+                );
+              a = x;
+              b = y;
+              L -= s;
+              left -= s;
+              if (left < 1e-6) {
+                on = !on;
+                left = 0.22;
+              }
+            }
+          }
+        };
+        function build(im, m) {
+          const n = document.createElement("canvas");
+          n.width = im.width;
+          n.height = im.height;
+          const x = n.getContext("2d", { willReadFrequently: true });
+          x.drawImage(im, 0, 0);
+          const d = x.getImageData(0, 0, n.width, n.height).data,
+            w = n.width,
+            h = n.height,
+            r = m.w / w,
+            o = [];
+          const at = (i, j) => {
+            if (i < 0 || j < 0 || i >= w || j >= h) return 0;
+            const q = ((h - 1 - j) * w + i) * 4;
+            return d[q + 3] < 128 ? 0 : d[q] < 128 ? 2 : 1;
+          };
+          const A = S.arena,
+            [hx, hy] = S.home_in_arena,
+            floor = rgb("#e6ebf0"),
+            side = rgb("#52677c"),
+            top = rgb("#2c3b4a");
+          quad(
+            o,
+            [-hx, -hy, -0.02],
+            [A - hx, -hy, -0.02],
+            [A - hx, A - hy, -0.02],
+            [-hx, A - hy, -0.02],
+            rgb("#22303d"),
+          );
+          for (let j = 0; j < h; j++)
+            for (let i = 0; i < w; i++) {
+              const v = at(i, j);
+              if (!v) continue;
+              const x0 = m.x + i * r,
+                y0 = m.y + j * r;
+              if (v === 1) {
+                let e = i;
+                while (at(e + 1, j) === 1) e++;
+                quad(
+                  o,
+                  [x0, y0, 0],
+                  [m.x + (e + 1) * r, y0, 0],
+                  [m.x + (e + 1) * r, y0 + r, 0],
+                  [x0, y0 + r, 0],
+                  floor,
+                );
+                i = e;
+                continue;
+              }
+              let near = 0;
+              for (let a = -1; a < 2; a++)
+                for (let b = -1; b < 2; b++) if ((a || b) && at(i + a, j + b) === 2) near++;
+              if (
+                !near ||
+                S.survivors.some((s) => Math.hypot(s.x - x0 - r / 2, s.y - y0 - r / 2) < 0.36)
+              ) {
+                quad(o, [x0, y0, 0], [x0 + r, y0, 0], [x0 + r, y0 + r, 0], [x0, y0 + r, 0], floor);
+                continue;
+              }
+              box(o, x0, y0, x0 + r, y0 + r, 0, WALL, side, top, [
+                at(i, j - 1) !== 2,
+                at(i, j + 1) !== 2,
+                at(i - 1, j) !== 2,
+                at(i + 1, j) !== 2,
+              ]);
+            }
+          const walls = new Float32Array(o);
+          wallN = walls.length / 7;
+          gl.bindBuffer(gl.ARRAY_BUFFER, fixed);
+          gl.bufferData(gl.ARRAY_BUFFER, walls, gl.DYNAMIC_DRAW);
+        }
+        const mul = (a, b) => {
+          const o = new Array(16).fill(0);
+          for (let i = 0; i < 4; i++)
+            for (let j = 0; j < 4; j++)
+              for (let k = 0; k < 4; k++) o[j * 4 + i] += a[k * 4 + i] * b[j * 4 + k];
+          return o;
+        };
+        function camera() {
+          const A = S.arena,
+            [hx, hy] = S.home_in_arena,
+            t = [A / 2 - hx + view.tx, A / 2 - hy + view.ty, 0],
+            fov = 0.7,
+            as = W / H,
+            D = ((A * 1.78) / view.zoom) * Math.max(1, 1.12 / as),
+            ce = Math.cos(view.el),
+            se = Math.sin(view.el),
+            ca = Math.cos(view.az),
+            sa = Math.sin(view.az);
+          const f = [-ce * ca, -ce * sa, -se],
+            r = [-sa, ca, 0],
+            u = [-se * ca, -se * sa, ce],
+            e = t.map((v, i) => v - f[i] * D),
+            dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+            q = 1 / Math.tan(fov / 2),
+            n = 0.3,
+            z = 120;
+          M = mul(
+            [
+              q / as,
+              0,
+              0,
+              0,
+              0,
+              q,
+              0,
+              0,
+              0,
+              0,
+              (z + n) / (n - z),
+              -1,
+              0,
+              0,
+              (2 * z * n) / (n - z),
+              0,
+            ],
+            [
+              r[0],
+              u[0],
+              -f[0],
+              0,
+              r[1],
+              u[1],
+              -f[1],
+              0,
+              r[2],
+              u[2],
+              -f[2],
+              0,
+              -dot(r, e),
+              -dot(u, e),
+              dot(f, e),
+              1,
+            ],
+          );
+        }
+        const at2 = (x, y, z) => {
+          const w = M[3] * x + M[7] * y + M[11] * z + M[15];
+          return [
+            (((M[0] * x + M[4] * y + M[8] * z + M[12]) / w) * W) / 2 + W / 2,
+            H / 2 - (((M[1] * x + M[5] * y + M[9] * z + M[13]) / w) * H) / 2,
+          ];
+        };
+        const show = (buf, n, a = 1) => {
+          gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+          gl.vertexAttribPointer(P, 3, gl.FLOAT, false, 28, 0);
+          gl.vertexAttribPointer(C, 4, gl.FLOAT, false, 28, 12);
+          gl.uniform1f(UA, a);
+          gl.drawArrays(gl.TRIANGLES, 0, n);
+        };
+        const send = (o) => {
+          gl.bindBuffer(gl.ARRAY_BUFFER, moving);
+          gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(o), gl.DYNAMIC_DRAW);
+          return o.length / 7;
+        };
+        function draw() {
+          W = c3.clientWidth;
+          H = c3.clientHeight;
+          if (!W || !H || !S) return;
+          const q = devicePixelRatio || 1;
+          for (const c of [c3, lab])
+            if (c.width !== Math.round(W * q) || c.height !== Math.round(H * q)) {
+              c.width = Math.round(W * q);
+              c.height = Math.round(H * q);
+            }
+          gl.viewport(0, 0, c3.width, c3.height);
+          camera();
+          gl.uniformMatrix4fv(UM, false, new Float32Array(M));
+          gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+          gl.enable(gl.DEPTH_TEST);
+          if (wallN) show(fixed, wallN);
+          const A = S.arena,
+            [hx, hy] = S.home_in_arena,
+            r = S.rescue,
+            line = [],
+            o = [],
+            orange = rgb("#f0701a");
+          const grid = [],
+            gc = rgb("#5f7d96");
+          for (let i = 0; i <= A; i++) {
+            const g = 0.012;
+            quad(
+              grid,
+              [i - hx - g, -hy, 0.006],
+              [i - hx + g, -hy, 0.006],
+              [i - hx + g, A - hy, 0.006],
+              [i - hx - g, A - hy, 0.006],
+              gc,
+              1,
+              0.45,
+            );
+            quad(
+              grid,
+              [-hx, i - hy - g, 0.006],
+              [A - hx, i - hy - g, 0.006],
+              [A - hx, i - hy + g, 0.006],
+              [-hx, i - hy + g, 0.006],
+              gc,
+              1,
+              0.45,
+            );
+          }
+          S.survivors.forEach((s) => {
+            if (s.box) {
+              const a = Math.floor(s.x + hx) - hx,
+                b = Math.floor(s.y + hy) - hy;
+              quad(
+                grid,
+                [a, b, 0.012],
+                [a + 1, b, 0.012],
+                [a + 1, b + 1, 0.012],
+                [a, b + 1, 0.012],
+                orange,
+                1,
+                0.35,
+              );
+            }
+          });
+          show(moving, send(grid));
+          if (mode === "live") {
+            ribbon(line, S.trail, 0.03, 0.05, rgb("#3d8fdc"));
+            if (S.phase !== "terminal") dashes(line, S.plan, 0.045, 0.045, rgb("#8f5cf0"));
+          }
+          if (r && mode === "each")
+            Object.entries(r.each).forEach(([id, v]) => {
+              if (picked === null || picked == id)
+                ribbon(line, v.path, 0.04, picked == id ? 0.11 : 0.07, rgb("#16a562"));
+            });
+          if (r && r.tour && mode === "tour") ribbon(line, r.tour.path, 0.04, 0.1, rgb("#16a562"));
+          disc(line, 0, 0, 0.05, 0.3, rgb("#13a35d"));
+          const n = send(line);
+          if (n) {
+            show(moving, n);
+            gl.disable(gl.DEPTH_TEST);
+            show(moving, n, 0.28);
+            gl.enable(gl.DEPTH_TEST);
+          }
+          S.survivors.forEach((s) => {
+            const blue = rgb("#3d5f9e"),
+              skin = rgb("#e9c7a4");
+            box(o, -0.12, -0.16, 0.12, 0.16, 0, 0.4, blue, blue, [1, 1, 1, 1], 0, s.x, s.y);
+            box(o, -0.14, -0.25, 0.14, 0.25, 0.4, 0.8, orange, orange, [1, 1, 1, 1], 0, s.x, s.y);
+            box(o, -0.1, -0.1, 0.1, 0.1, 0.82, 1.02, skin, skin, [1, 1, 1, 1], 0, s.x, s.y);
+          });
+          if (S.pose) {
+            const [a, b, h] = S.pose,
+              z = Math.max(0.16, S.height || 0),
+              m = 0.159,
+              co = Math.cos(h),
+              si = Math.sin(h),
+              dk = rgb("#2a3440");
+            disc(o, a, b, 0.055, 0.24, [0, 0, 0], 0.3);
+            box(
+              o,
+              -0.1,
+              -0.065,
+              0.1,
+              0.065,
+              z - 0.06,
+              z + 0.06,
+              rgb("#1673d1"),
+              rgb("#3f97ea"),
+              [1, 1, 1, 1],
+              h,
+              a,
+              b,
+            );
+            for (const e of [Math.PI / 4, -Math.PI / 4])
+              box(
+                o,
+                -0.23,
+                -0.015,
+                0.23,
+                0.015,
+                z - 0.01,
+                z + 0.02,
+                dk,
+                dk,
+                [1, 1, 1, 1],
+                h + e,
+                a,
+                b,
+              );
+            for (const [u, v] of [
+              [m, m],
+              [m, -m],
+              [-m, m],
+              [-m, -m],
+            ]) {
+              disc(o, a + co * u - si * v, b + si * u + co * v, z + 0.045, 0.104, [1, 1, 1]);
+              disc(o, a + co * u - si * v, b + si * u + co * v, z + 0.05, 0.085, rgb("#1673d1"));
+            }
+            const t = (u, v) => [a + co * u - si * v, b + si * u + co * v, z + 0.075];
+            o.push(
+              ...t(0.3, 0),
+              ...rgb("#ffb020"),
+              1,
+              ...t(-0.05, 0.1),
+              ...rgb("#ffb020"),
+              1,
+              ...t(-0.05, -0.1),
+              ...rgb("#ffb020"),
+              1,
+            );
+          }
+          if (o.length) show(moving, send(o));
+          lx.setTransform(q, 0, 0, q, 0, 0);
+          lx.clearRect(0, 0, W, H);
+          lx.textAlign = "center";
+          lx.textBaseline = "middle";
+          lx.fillStyle = "#9dacba";
+          lx.font = "11px ui-monospace,Menlo,monospace";
+          for (let i = 0; i < A; i++) {
+            lx.fillText(String.fromCharCode(65 + i), ...at2(i + 0.5 - hx, -hy - 0.45, 0));
+            lx.fillText(i + 1, ...at2(-hx - 0.45, i + 0.5 - hy, 0));
+          }
+          lx.font = "700 11px sans-serif";
+          lx.fillStyle = "#fff";
+          lx.fillText("IN", ...at2(0, 0, 0.05));
+          S.survivors.forEach((s) => {
+            const [x, y] = at2(s.x, s.y, 1.25),
+              stop = mode === "tour" && r && r.tour ? r.tour.order.indexOf(s.id) + 1 : 0,
+              t = (stop ? stop + ". " : "") + name(s.id) + "  " + (s.box || "");
+            lx.font = "600 12px sans-serif";
+            const w = lx.measureText(t).width + 10;
+            lx.fillStyle = "#16202be8";
+            lx.fillRect(x - w / 2, y - 18, w, 18);
+            lx.fillStyle = "#ffb27a";
+            lx.fillText(t, x, y - 9);
+          });
+        }
+        const down = new Map(),
+          lim = (v, a, b) => Math.min(b, Math.max(a, v)),
+          pan = (dx, dy) => {
+            const k = (S.arena * 1.18) / view.zoom / H,
+              ca = Math.cos(view.az),
+              sa = Math.sin(view.az);
+            view.tx = lim(view.tx + (sa * dx - (ca * dy) / Math.sin(view.el)) * k, -8, 8);
+            view.ty = lim(view.ty + (-ca * dx - (sa * dy) / Math.sin(view.el)) * k, -8, 8);
+          };
+        const turn = (dx, dy) => {
+            view.az -= dx;
+            view.el = lim(view.el + dy, 0.2, 1.55);
+          },
+          zoom = (f) => {
+            view.zoom = lim(view.zoom * f, 0.6, 8);
+          };
+        c3.onpointerdown = (e) => {
+          c3.setPointerCapture(e.pointerId);
+          down.set(e.pointerId, [e.clientX, e.clientY]);
+        };
+        c3.onpointerup = c3.onpointercancel = (e) => down.delete(e.pointerId);
+        c3.oncontextmenu = (e) => e.preventDefault();
+        c3.onpointermove = (e) => {
+          const a = down.get(e.pointerId);
+          if (!a || !S) return;
+          const dx = e.clientX - a[0],
+            dy = e.clientY - a[1];
+          if (down.size === 2) {
+            const o = [...down].find(([i]) => i !== e.pointerId)[1],
+              L = (p) => Math.hypot(p[0] - o[0], p[1] - o[1]);
+            zoom(L([e.clientX, e.clientY]) / Math.max(1, L(a)));
+            pan(dx / 2, dy / 2);
+          } else if (e.shiftKey || e.buttons & 2) pan(dx, dy);
+          else turn(dx * 0.007, dy * 0.007);
+          down.set(e.pointerId, [e.clientX, e.clientY]);
+          draw();
+        };
+        c3.addEventListener(
+          "wheel",
+          (e) => {
+            e.preventDefault();
+            zoom(Math.exp(-e.deltaY * 0.0015));
+            draw();
+          },
+          { passive: false },
+        );
+        c3.onkeydown = (e) => {
+          const f = {
+            ArrowLeft: () => turn(0.1, 0),
+            ArrowRight: () => turn(-0.1, 0),
+            ArrowUp: () => turn(0, 0.08),
+            ArrowDown: () => turn(0, -0.08),
+            "+": () => zoom(1.15),
+            "=": () => zoom(1.15),
+            "-": () => zoom(0.87),
+          }[e.key];
+          if (f) {
+            e.preventDefault();
+            f();
+            draw();
+          }
+        };
+        $("reset3").onclick = () => {
+          view = { ...HOMEVIEW };
+          draw();
+        };
+        const map = (im) => {
+          last = im;
+          if (S && S.map) {
+            seen = JSON.stringify(S.survivors.map((s) => [s.x, s.y]));
+            build(im, S.map);
+            draw();
+          }
+        };
+        return {
+          map,
+          draw() {
+            if (last && S && seen !== JSON.stringify(S.survivors.map((s) => [s.x, s.y]))) map(last);
+            else draw();
+          },
+        };
+      })();
+      function loadMap(src, v) {
+        const i = new Image();
+        i.onload = () => {
+          img = i;
+          ver = v;
+          draw2();
+          G3.map(i);
+        };
+        i.src = src;
+      }
+      async function poll() {
+        try {
+          const r = await fetch("/state.json", { cache: "no-store" });
+          S = await r.json();
+          fails = 0;
+          if (S.map && S.map.version !== ver) loadMap("/map.png?v=" + S.map.version, S.map.version);
+          ui();
+        } catch (e) {
+          if (++fails > 4) {
+            $("status").textContent = "Connection lost";
+            $("status").className = "lost";
+          }
+        }
+        setTimeout(poll, 300);
+      }
+      function camera() {
+        const i = new Image();
+        i.onload = () => {
+          $("camera").src = i.src;
+          setTimeout(camera, 200);
+        };
+        i.onerror = () => setTimeout(camera, 1000);
+        i.src = "/camera.jpg?t=" + Date.now();
+      }
+      const ro = new ResizeObserver(draw);
+      ro.observe($("mapbox"));
+      if (SNAP) {
+        $("stop").hidden = true;
+        S = SNAP.state;
+        loadMap(SNAP.map, 1);
+        if (SNAP.camera) $("camera").src = SNAP.camera;
+        ui();
+      } else {
+        poll();
+        camera();
+      }
+    </script>
+  </body>
+</html>

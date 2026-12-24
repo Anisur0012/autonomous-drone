@@ -1,0 +1,17 @@
+[workspace]
+name = "airmouse-nav2"
+channels = ["https://prefix.dev/robostack-jazzy", "conda-forge"]
+platforms = ["osx-arm64"]
+version = "0.1.0"
+
+[dependencies]
+ros-jazzy-desktop = ">=0.11.0,<0.12"
+ros-jazzy-ros-gz-bridge = ">=1.0.23,<2"
+ros-jazzy-slam-toolbox = ">=2.8.5,<3"
+ros-jazzy-nav2-bringup = "*"
+ros-jazzy-navigation2 = "*"
+colcon-common-extensions = "*"
+cmake = "*"
+ninja = "*"
+pkg-config = "*"
+cxx-compiler = "*"

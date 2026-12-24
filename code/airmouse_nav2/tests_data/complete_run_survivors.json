@@ -1,0 +1,54 @@
+{
+  "confirmed": 6,
+  "target": 6,
+  "survivors": [
+    {
+      "id": 1,
+      "x": 6.91,
+      "y": 7.509,
+      "confidence": 0.98,
+      "peak_confidence": 0.984,
+      "confirmed_at_sim_s": 114.75
+    },
+    {
+      "id": 2,
+      "x": 1.266,
+      "y": 6.933,
+      "confidence": 0.974,
+      "peak_confidence": 0.976,
+      "confirmed_at_sim_s": 139.75
+    },
+    {
+      "id": 3,
+      "x": 2.533,
+      "y": 11.957,
+      "confidence": 0.966,
+      "peak_confidence": 0.972,
+      "confirmed_at_sim_s": 249.0
+    },
+    {
+      "id": 4,
+      "x": 11.852,
+      "y": 2.462,
+      "confidence": 0.974,
+      "peak_confidence": 0.977,
+      "confirmed_at_sim_s": 463.5
+    },
+    {
+      "id": 5,
+      "x": 8.086,
+      "y": 2.499,
+      "confidence": 0.97,
+      "peak_confidence": 0.978,
+      "confirmed_at_sim_s": 488.5
+    },
+    {
+      "id": 6,
+      "x": 11.991,
+      "y": 11.311,
+      "confidence": 0.973,
+      "peak_confidence": 0.976,
+      "confirmed_at_sim_s": 932.0
+    }
+  ]
+}

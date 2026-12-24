@@ -1,0 +1,572 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>AirMouse Ground Station</title>
+    <style>
+      :root {
+        --bg: #101720;
+        --panel: #18212c;
+        --line: #2b3846;
+        --ink: #edf2f6;
+        --dim: #9dacba;
+        --orange: #ff8a34;
+        --green: #3fd28a;
+        --blue: #62b4ff;
+        --num: ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          15px/1.4 -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+        height: 100vh;
+        display: grid;
+        grid-template-rows: auto 1fr;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 28px;
+        padding: 12px 20px;
+        border-bottom: 1px solid var(--line);
+        flex-wrap: wrap;
+      }
+      h1 {
+        font-size: 17px;
+        margin: 0;
+        font-weight: 650;
+      }
+      #status {
+        padding: 5px 12px;
+        border-radius: 5px;
+        background: #26384a;
+        font-weight: 600;
+      }
+      #status.complete {
+        background: #14583a;
+      }
+      #status.incomplete,
+      #status.lost {
+        background: #7a3320;
+      }
+      #detail {
+        color: var(--dim);
+        flex: 1;
+        min-width: 120px;
+      }
+      .stat {
+        text-align: right;
+      }
+      .stat b {
+        display: block;
+        font: 600 24px/1.1 var(--num);
+        font-variant-numeric: tabular-nums;
+      }
+      .stat span {
+        color: var(--dim);
+        font-size: 12px;
+      }
+      main {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 380px;
+        min-height: 0;
+      }
+      #mapbox {
+        position: relative;
+        min-height: 0;
+        min-width: 0;
+      }
+      canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      #legend {
+        position: absolute;
+        left: 16px;
+        bottom: 12px;
+        display: flex;
+        gap: 16px;
+        font-size: 12px;
+        color: var(--dim);
+        background: #101720dd;
+        padding: 5px 9px;
+        border-radius: 5px;
+        flex-wrap: wrap;
+      }
+      #legend i {
+        display: inline-block;
+        width: 18px;
+        height: 0;
+        border-top: 3px solid;
+        vertical-align: middle;
+        margin-right: 5px;
+      }
+      aside {
+        border-left: 1px solid var(--line);
+        background: var(--panel);
+        overflow: auto;
+        padding: 14px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      h2 {
+        font-size: 14px;
+        margin: 0 0 8px;
+        font-weight: 600;
+      }
+      #camera {
+        display: block;
+        width: 100%;
+        aspect-ratio: 16/10;
+        object-fit: contain;
+        background: #0b1016;
+        border-radius: 5px;
+      }
+      .modes {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+      }
+      button {
+        font: inherit;
+        color: var(--ink);
+        background: none;
+        border: 1px solid var(--line);
+        border-radius: 5px;
+        padding: 7px 6px;
+        cursor: pointer;
+      }
+      button:hover {
+        border-color: var(--dim);
+      }
+      button:focus-visible {
+        outline: 2px solid var(--blue);
+        outline-offset: 1px;
+      }
+      button[aria-pressed="true"] {
+        background: #2a3d50;
+        border-color: var(--blue);
+      }
+      #list {
+        display: grid;
+        gap: 6px;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 36px 48px 1fr auto;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        text-align: left;
+        padding: 8px 10px;
+      }
+      .row b {
+        color: var(--orange);
+      }
+      .row .box {
+        font: 600 19px var(--num);
+      }
+      .row small {
+        color: var(--dim);
+        display: block;
+      }
+      .row .len {
+        font-family: var(--num);
+        text-align: right;
+      }
+      .missing {
+        color: var(--dim);
+        border: 1px dashed var(--line);
+        border-radius: 5px;
+        padding: 9px 10px;
+      }
+      .new {
+        animation: pop 1.6s;
+      }
+      @keyframes pop {
+        0%,
+        60% {
+          background: #4a3020;
+          border-color: var(--orange);
+        }
+      }
+      #route {
+        margin: 0;
+        color: var(--dim);
+      }
+      #route strong {
+        color: var(--green);
+        font-size: 17px;
+      }
+      @media (max-width: 850px) {
+        body {
+          height: auto;
+        }
+        main {
+          grid-template-columns: 1fr;
+        }
+        #mapbox {
+          height: 100vw;
+        }
+        aside {
+          border-left: 0;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .new {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>AirMouse Ground Station</h1>
+      <div id="status" role="status">Connecting</div>
+      <div id="detail"></div>
+      <div class="stat"><b id="found">0/6</b><span>survivors</span></div>
+      <div class="stat"><b id="time">00:00</b><span>mission time</span></div>
+      <div class="stat"><b id="dist">0 m</b><span>travelled</span></div>
+    </header>
+    <main>
+      <div id="mapbox">
+        <canvas id="map" aria-label="Live 2D map with survivor locations and rescue paths"></canvas>
+        <div id="legend">
+          <span style="color: #62b4ff"><i></i>Travelled</span
+          ><span style="color: #b58cff"
+            ><i style="border-top-style: dashed"></i>Robot's next route</span
+          ><span style="color: #3fd28a"><i></i>Rescue path</span>
+        </div>
+      </div>
+      <aside>
+        <section>
+          <h2>Live camera</h2>
+          <img id="camera" alt="Waiting for camera image" />
+        </section>
+        <section>
+          <h2>Show on map</h2>
+          <div class="modes">
+            <button data-mode="live">Search</button><button data-mode="each">Each survivor</button
+            ><button data-mode="tour">Route to all</button>
+          </div>
+        </section>
+        <section>
+          <h2>Shortest route to all</h2>
+          <p id="route">Appears once a survivor is found.</p>
+        </section>
+        <section>
+          <h2>Survivors found</h2>
+          <div id="list"></div>
+        </section>
+      </aside>
+    </main>
+    <script>
+      const SNAP = /*SNAPSHOT*/null,
+        $ = (id) => document.getElementById(id),
+        cv = $("map"),
+        cx = cv.getContext("2d");
+      let S = null,
+        img = null,
+        ver = -1,
+        mode = "live",
+        picked = null,
+        chosen = false,
+        known = new Set(),
+        fails = 0,
+        first = true;
+      const words = {
+        waiting: "Waiting",
+        explore: "Waiting",
+        search: "Searching",
+        return: "Returning home",
+        complete: "Mission complete",
+        incomplete: "Mission incomplete",
+      };
+      const name = (id) => "S" + String(id).padStart(2, "0");
+      document.querySelectorAll("[data-mode]").forEach(
+        (b) =>
+          (b.onclick = () => {
+            mode = b.dataset.mode;
+            picked = null;
+            chosen = true;
+            ui();
+          }),
+      );
+      function edge(s) {
+        const [hx, hy] = S.home_in_arena,
+          x = s.x + hx,
+          y = s.y + hy,
+          f = (v) => v - Math.floor(v),
+          o = [];
+        const box = (a, b) => String.fromCharCode(65 + Math.floor(a)) + (Math.floor(b) + 1);
+        const dx = f(x) < 0.15 ? -0.2 : f(x) > 0.85 ? 0.2 : 0,
+          dy = f(y) < 0.15 ? -0.2 : f(y) > 0.85 ? 0.2 : 0;
+        if (dx) o.push(box(x + dx, y));
+        if (dy) o.push(box(x, y + dy));
+        return o.length ? ", near " + o.join(", ") : "";
+      }
+      function pick(id) {
+        picked = picked === id ? null : id;
+        mode = "each";
+        chosen = true;
+        ui();
+      }
+      function ui() {
+        if (!S) return;
+        const n = S.survivors.length,
+          r = S.rescue,
+          t = r && r.tour;
+        if (S.phase === "terminal" && !chosen) mode = "tour";
+        $("status").textContent = words[S.status] || S.status;
+        $("status").className = S.status;
+        $("detail").textContent = S.detail;
+        $("found").textContent = n + "/" + S.goal;
+        const e = Math.floor(S.elapsed);
+        $("time").textContent =
+          String(Math.floor(e / 60)).padStart(2, "0") + ":" + String(e % 60).padStart(2, "0");
+        $("dist").textContent = Math.round(S.distance_m) + " m";
+        document
+          .querySelectorAll("[data-mode]")
+          .forEach((b) => b.setAttribute("aria-pressed", b.dataset.mode === mode));
+        const key = JSON.stringify([
+          S.survivors,
+          r && Object.values(r.each).map((v) => v.length_m),
+          picked,
+        ]);
+        if ($("list").dataset.key !== key) {
+          $("list").dataset.key = key;
+          $("list").replaceChildren(
+            ...S.survivors.map((s) => {
+              const b = document.createElement("button"),
+                p = r && r.each[s.id];
+              b.className = "row" + (!first && !known.has(s.id) ? " new" : "");
+              b.setAttribute("aria-pressed", picked === s.id);
+              b.innerHTML = `<b>${name(s.id)}</b><span class="box">${s.box || "–"}</span><span>${s.x.toFixed(2)}, ${s.y.toFixed(2)} m<small>${Math.round(s.confidence * 100)}% sure${edge(s)}</small></span><span class="len">${p ? p.length_m.toFixed(1) + " m" : r && r.unreachable.includes(s.id) ? "no path" : "…"}<small>from entry</small></span>`;
+              b.onclick = () => pick(s.id);
+              known.add(s.id);
+              return b;
+            }),
+          );
+          if (n < S.goal) {
+            const d = document.createElement("div");
+            d.className = "missing";
+            d.textContent = `${S.goal - n} still to find`;
+            $("list").append(d);
+          }
+        }
+        $("route").innerHTML = t
+          ? `<strong>${t.length_m.toFixed(1)} m</strong><br>Entry → ${t.order.map(name).join(" → ")}` +
+            (r.unreachable.length
+              ? `<br>No mapped path yet: ${r.unreachable.map(name).join(", ")}`
+              : "")
+          : "Appears once a survivor is found.";
+        first = false;
+        draw();
+      }
+      function draw() {
+        const q = devicePixelRatio || 1,
+          W = cv.clientWidth,
+          H = cv.clientHeight;
+        if (cv.width !== Math.round(W * q) || cv.height !== Math.round(H * q)) {
+          cv.width = Math.round(W * q);
+          cv.height = Math.round(H * q);
+        }
+        cx.setTransform(q, 0, 0, q, 0, 0);
+        cx.clearRect(0, 0, W, H);
+        if (!S) return;
+        const A = S.arena,
+          [hx, hy] = S.home_in_arena,
+          k = Math.min((W - 60) / A, (H - 92) / A),
+          ox = (W - A * k) / 2 + 8,
+          oy = (H - 46 - A * k) / 2 + A * k + 2;
+        const X = (x) => ox + (x + hx) * k,
+          Y = (y) => oy - (y + hy) * k;
+        cx.fillStyle = "#22303d";
+        cx.fillRect(ox, oy - A * k, A * k, A * k);
+        if (img && S.map) {
+          cx.imageSmoothingEnabled = false;
+          cx.drawImage(img, X(S.map.x), Y(S.map.y + S.map.h), S.map.w * k, S.map.h * k);
+        }
+        cx.strokeStyle = "rgba(95,125,150,.34)";
+        cx.lineWidth = 1;
+        cx.beginPath();
+        for (let i = 0; i <= A; i++) {
+          cx.moveTo(ox + i * k, oy);
+          cx.lineTo(ox + i * k, oy - A * k);
+          cx.moveTo(ox, oy - i * k);
+          cx.lineTo(ox + A * k, oy - i * k);
+        }
+        cx.stroke();
+        cx.fillStyle = "#9dacba";
+        cx.font = "12px ui-monospace,Menlo,monospace";
+        cx.textAlign = "center";
+        cx.textBaseline = "middle";
+        for (let i = 0; i < A; i++) {
+          cx.fillText(String.fromCharCode(65 + i), ox + (i + 0.5) * k, oy + 11);
+          cx.fillText(i + 1, ox - 14, oy - (i + 0.5) * k);
+        }
+        S.survivors.forEach((s) => {
+          if (s.box) {
+            cx.fillStyle = "rgba(255,138,52,.28)";
+            cx.fillRect(ox + Math.floor(s.x + hx) * k, oy - (Math.floor(s.y + hy) + 1) * k, k, k);
+          }
+        });
+        const line = (p, c, w, d = []) => {
+          if (!p || p.length < 2) return;
+          cx.strokeStyle = c;
+          cx.lineWidth = w;
+          cx.setLineDash(d);
+          cx.lineJoin = cx.lineCap = "round";
+          cx.beginPath();
+          p.forEach((v, i) => cx[i ? "lineTo" : "moveTo"](X(v[0]), Y(v[1])));
+          cx.stroke();
+          cx.setLineDash([]);
+        };
+        const path = (p, w) => {
+          line(p, "#0c5f3a", w + 3);
+          line(p, "#22b872", w);
+        };
+        if (mode === "live") {
+          line(S.trail, "#3d8fdc", 2);
+          if (S.phase !== "terminal") line(S.plan, "#8f5cf0", 2.5, [6, 5]);
+        }
+        const r = S.rescue;
+        if (r && mode === "each")
+          Object.entries(r.each).forEach(([id, v]) => {
+            if (picked === null || picked == id) path(v.path, picked == id ? 5 : 3);
+          });
+        if (r && r.tour && mode === "tour") {
+          path(r.tour.path, 4);
+          arrows(r.tour.path, X, Y);
+        }
+        cx.fillStyle = "#13a35d";
+        cx.beginPath();
+        cx.arc(X(0), Y(0), k * 0.27, 0, 7);
+        cx.fill();
+        cx.fillStyle = "#fff";
+        cx.font = "700 11px sans-serif";
+        cx.fillText("IN", X(0), Y(0));
+        S.survivors.forEach((s) => {
+          const stop = mode === "tour" && r && r.tour ? r.tour.order.indexOf(s.id) + 1 : 0,
+            R = Math.max(9, k * 0.27);
+          cx.fillStyle = "#f0701a";
+          cx.strokeStyle = "#fff";
+          cx.lineWidth = 2;
+          cx.beginPath();
+          cx.arc(X(s.x), Y(s.y), R, 0, 7);
+          cx.fill();
+          cx.stroke();
+          cx.fillStyle = "#fff";
+          cx.font = `700 ${Math.max(11, k * 0.28)}px sans-serif`;
+          cx.fillText(stop || s.id, X(s.x), Y(s.y) + 0.5);
+          const t = `${name(s.id)}  ${s.box || ""}`;
+          cx.font = "600 12px sans-serif";
+          const w = cx.measureText(t).width + 10,
+            ly = Y(s.y) - R - 12;
+          cx.fillStyle = "#16202be8";
+          cx.fillRect(X(s.x) - w / 2, ly - 9, w, 18);
+          cx.fillStyle = "#ffb27a";
+          cx.fillText(t, X(s.x), ly);
+        });
+        if (S.pose) {
+          const [a, b, h] = S.pose;
+          cx.save();
+          cx.translate(X(a), Y(b));
+          cx.rotate(-h);
+          cx.fillStyle = "#1673d1";
+          cx.strokeStyle = "#fff";
+          cx.lineWidth = 2;
+          cx.beginPath();
+          const z = k * 0.31;
+          cx.moveTo(z * 1.15, 0);
+          cx.lineTo(-z * 0.8, z * 0.8);
+          cx.lineTo(-z * 0.4, 0);
+          cx.lineTo(-z * 0.8, -z * 0.8);
+          cx.closePath();
+          cx.fill();
+          cx.stroke();
+          cx.restore();
+        }
+      }
+      function arrows(p, X, Y) {
+        let next = 1.2,
+          run = 0;
+        cx.fillStyle = "#0b4a2d";
+        for (let i = 1; i < p.length; i++) {
+          const [a, b] = p[i - 1],
+            [c, d] = p[i],
+            L = Math.hypot(c - a, d - b);
+          while (next < run + L) {
+            const t = (next - run) / L;
+            cx.save();
+            cx.translate(X(a + (c - a) * t), Y(b + (d - b) * t));
+            cx.rotate(-Math.atan2(d - b, c - a));
+            cx.beginPath();
+            cx.moveTo(8, 0);
+            cx.lineTo(-5, 6);
+            cx.lineTo(-5, -6);
+            cx.fill();
+            cx.restore();
+            next += 2;
+          }
+          run += L;
+        }
+      }
+      function loadMap(src, v) {
+        const i = new Image();
+        i.onload = () => {
+          img = i;
+          ver = v;
+          draw();
+        };
+        i.src = src;
+      }
+      async function poll() {
+        try {
+          const r = await fetch("/state.json", { cache: "no-store" });
+          S = await r.json();
+          fails = 0;
+          if (S.map && S.map.version !== ver) loadMap("/map.png?v=" + S.map.version, S.map.version);
+          ui();
+        } catch (e) {
+          if (++fails > 4) {
+            $("status").textContent = "Connection lost";
+            $("status").className = "lost";
+          }
+        }
+        setTimeout(poll, 300);
+      }
+      function camera() {
+        const i = new Image();
+        i.onload = () => {
+          $("camera").src = i.src;
+          setTimeout(camera, 200);
+        };
+        i.onerror = () => setTimeout(camera, 1000);
+        i.src = "/camera.jpg?t=" + Date.now();
+      }
+      new ResizeObserver(draw).observe($("mapbox"));
+      if (SNAP) {
+        S = SNAP.state;
+        loadMap(SNAP.map, 1);
+        if (SNAP.camera) $("camera").src = SNAP.camera;
+        ui();
+      } else {
+        poll();
+        camera();
+      }
+    </script>
+  </body>
+</html>

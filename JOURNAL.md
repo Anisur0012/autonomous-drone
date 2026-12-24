@@ -184,4 +184,6 @@ till now everything was only for gazebo on my mac so made one more version which
 
 everything was in random folders on my mac so i put it all in one repo code is in the code folder the f450 step file is in cad and the reports of old runs are in mission_reports and all the pictures are in docs cleaned the code also and removed the things which were not needed then wrote this journal from my screenshots and the run files so i can remember what broke and how it got fixed
 
+![the repo on github](docs/journal/github_repo.png)
+
 **Total time spent: 1h**

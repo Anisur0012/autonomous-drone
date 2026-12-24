@@ -4,12 +4,12 @@ intel realsense d455,1,camera to see survivors,already have,0.00
 cube orange with carrier board,1,flight controller,already have,0.00
 power brick mini for cube,1,powers the cube and reads battery - comes in the cube standard set so check the box,comes with cube orange,0.00
 f450 frame with pcb and landing gear,1,body and power distribution plate,https://robu.in/product/q450-quadcopter-framepcb-version-with-integrated-pcb-plastic-landing-gear-combo-kit-2/,9.99
-emax eco ii 2807 1700kv motor,4,strong enough for 7 inch props on 3s - bench test first,https://robu.in/product/emax-ecoii-2807-1700kv-brushless-motor/,20.56
+emax eco ii 2807 1700kv motor,4,spins the 7 inch props,already have,0.00
 40a 2-6s esc,4,runs the motors,https://robu.in/product/40a-2-6s-esc-3-5mm-banana-connector/,9.73
 hqprop 7x4x3 props set of 4,2,2 cw and 2 ccw in a set - 1 set is spare,https://robu.in/product/hq-durable-prop-7x4x3-light-grey-2cw2ccw-poly-carbonate/,4.67
-rplidar c1 kit,1,makes the map - check usb adapter is in the box,https://robu.in/product/rplidar-c1m1-r2-portable-tof-laser-scanner-kit-12m-range/,91.98
-tfmini plus,1,height sensor,https://robu.in/product/tfmini-plus-lidar-distance-sensor-for-drones-uav-uas-robots-12m/,54.13
-usb to ttl cable for tfmini plus,1,connects tf mini to jetson usb,https://robu.in/product/usb-converter-dupont-for-lidar-tfmini-s-tfmini-plus-sensor/,3.39
+rplidar c1 kit,1,makes the map - check usb adapter is in the box,already have,0.00
+tfmini plus,1,height sensor,already have,0.00
+usb to ttl cable for tfmini plus,1,connects tf mini to jetson usb,already have,0.00
 molicel p50b 21700 cell,6,3s2p 10ah battery - get it spot welded by a battery shop,https://vegadrones.in/product/molicel-inr21700-p50b-5000mah-battery/,9.37
 21700 cell holder 3x1,4,holds the 6 cells,https://robu.in/product/3-x-21700-battery-holder-with-21-75mm-bore-diameter/,0.13
 jst xh 3s balance wire,1,balance charging - cut one end for the pack,https://robu.in/product/jst-xh-3s-wire-extension-20cm-1pcsbag/,0.93

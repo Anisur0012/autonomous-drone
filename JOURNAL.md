@@ -19,6 +19,8 @@ i kept the test arena 15 x 15 m with 6 survivors and paths around 1 m wide
 also decided to test everything on a small ground robot first bcz if that cant do it then the drone also cant  
 i dont remember the exact day of this one and the parts one but both were a little before the cad
 
+![my first plan in the notebook](docs/journal/notebook_plan.jpg)
+
 **Total time spent: 2h**
 
 ## November 9, 2026: searching what parts to use

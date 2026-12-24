@@ -1,8 +1,9 @@
 import heapq
 import math
+import os
 import numpy as np
 
-FOV = 1.15
+FOV = float(os.environ.get("AIRMOUSE_CAMERA_FOV") or 1.15)
 VIEW_RANGE = 3.2
 SPEED, TURN = 0.45, 0.90
 DETOUR = 2.5

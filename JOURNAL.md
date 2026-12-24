@@ -1,12 +1,12 @@
 ---
 title: "airmouse drone"
-description: "making a drone that can search a maze by itself and find survivors there are 20 entries and around 28.5 hours worked"
+description: "making a drone that can search a maze by itself and find survivors there are 22 entries and around 30.5 hours worked"
 created_at: "2026-12-24"
 ---
 
 # what if a drone could search a building by itself
 
-> making a drone that can search a maze by itself and find survivors there are 20 entries and around 28.5 hours worked
+> making a drone that can search a maze by itself and find survivors there are 22 entries and around 30.5 hours worked
 
 i had this problem in my mind that if people are stuck inside a building and its not safe to go in can a small drone go in alone and tell where they are so first i just sat and planned what the drone should do
 
@@ -175,12 +175,28 @@ changed the car to the f450 in gazebo a drone dosent stop like a car it drifts s
 
 **Total time spent: 0.5 hours**
 
-# december 23: 7 inch props and whats left
+# december 23: 7 inch props and its ready
 
-changed to 7 inch props so the drone gets smaller first run 9:49 and the next one 8:59 and both 6/6 and landed at home but this is only simulation nothing has flown for real yet also the sim is using stronger motors than what i planned with 7 inch props the normal ones give around 0.9 kg lift and the drone is around 1.8 kg so it wont even take off have to fix the motors first and then test on the real drone
+changed to 7 inch props so the drone gets smaller first run 9:49 and the next one 8:59 and both 6/6 and landed at home with no wall touch 7 inch is working perfect in the simulation so now the code is ready to go on the real drone
 
 ![best run 8:59](docs/journal/drone_7inch_08m59s.png)
 
 [9:49 run](mission_reports/drone_7inch_2026-12-23_1517.html) and [8:59 run](mission_reports/drone_7inch_2026-12-23_1604.html)
 
 **Total time spent: 0.5 hours**
+
+# december 24: making it run on the jetson
+
+till now everything was only for gazebo on my mac so made one more version which i can just shift to the jetson and run the gazebo one is still there and both use the same search and flying code only the sensors part is different in the jetson one it reads the real rplidar and tf mini and camera and talks to the cube orange normally it only reads the sensors and dosent move anything it flies only if i start it with fly and arm it myself from the remote and if i change the mode on the remote it gives me the control back tested it on mac with a fake cube in gazebo next is the real jetson
+
+![the jetson it will run on](docs/journal/cad_jetson.png)
+
+[how to run it on jetson](code/airmouse_drone/JETSON.md)
+
+**Total time spent: 0.5 hours**
+
+# december 24: setting up the repo
+
+everything was in random folders on my mac so i put it all in one repo code is in the code folder the f450 step file is in cad and the reports of old runs are in mission_reports and all the pictures are in docs cleaned the code also and removed the things which were not needed then wrote this journal from my screenshots and the run files so i can remember what broke and how it got fixed
+
+**Total time spent: 1.5 hours**

@@ -31,6 +31,8 @@ class Pilot(Node):
         self.image_t = -9
         self.link_t = None
         self.abort = False
+        self.hardware = os.environ.get("AIRMOUSE_HARDWARE") == "1"
+        self.cleared = not self.hardware
         self.logged = 0
         self.pub_t = -9
         self.path_seen = None
@@ -52,6 +54,8 @@ class Pilot(Node):
         s(BatteryState, "/battery", self.on_battery, 10)
         s(Bool, "/mission/abort", self.on_abort, 10)
         s(Empty, "/gcs/heartbeat", self.on_link, 10)
+        if self.hardware:
+            s(Bool, "/drone/ready", lambda m: setattr(self, "cleared", m.data), 10)
         self.file = Path(os.environ["AIRMOUSE_RUN_LOG"]) / "mission.json"
         self.create_timer(0.05, self.tick)
 
@@ -127,7 +131,7 @@ class Pilot(Node):
         t, p, z, v = self.odom
         lag = min(0.25, max(0.0, n - t))
         pose = (p[0] + v[0] * lag, p[1] + v[1] * lag, p[2])
-        healthy = ok and (camera or self.ap.state != "ground")
+        healthy = ok and (camera and self.cleared or self.ap.state != "ground")
         out = self.ap.step(
             dict(
                 t=n,

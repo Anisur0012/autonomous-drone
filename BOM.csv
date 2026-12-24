@@ -1,0 +1,33 @@
+component,quantity,purpose,purchase_link,price_usd
+jetson nano,1,runs the map and camera and search code - check model,already have,0.00
+intel realsense d455,1,camera to see survivors,already have,0.00
+cube orange with carrier board,1,flight controller,already have,0.00
+power brick mini for cube,1,powers the cube and reads battery - comes in the cube standard set so check the box,comes with cube orange,0.00
+f450 frame with pcb and landing gear,1,body and power distribution plate,https://robu.in/product/q450-quadcopter-framepcb-version-with-integrated-pcb-plastic-landing-gear-combo-kit-2/,9.99
+emax eco ii 2807 1700kv motor,4,strong enough for 7 inch props on 3s - bench test first,https://robu.in/product/emax-ecoii-2807-1700kv-brushless-motor/,20.56
+40a 2-6s esc,4,runs the motors,https://robu.in/product/40a-2-6s-esc-3-5mm-banana-connector/,9.73
+hqprop 7x4x3 props set of 4,2,2 cw and 2 ccw in a set - 1 set is spare,https://robu.in/product/hq-durable-prop-7x4x3-light-grey-2cw2ccw-poly-carbonate/,4.67
+rplidar c1 kit,1,makes the map - check usb adapter is in the box,https://robu.in/product/rplidar-c1m1-r2-portable-tof-laser-scanner-kit-12m-range/,91.98
+tfmini plus,1,height sensor,https://robu.in/product/tfmini-plus-lidar-distance-sensor-for-drones-uav-uas-robots-12m/,54.13
+usb to ttl cable for tfmini plus,1,connects tf mini to jetson usb,https://robu.in/product/usb-converter-dupont-for-lidar-tfmini-s-tfmini-plus-sensor/,3.39
+molicel p50b 21700 cell,6,3s2p 10ah battery - get it spot welded by a battery shop,https://vegadrones.in/product/molicel-inr21700-p50b-5000mah-battery/,9.37
+21700 cell holder 3x1,4,holds the 6 cells,https://robu.in/product/3-x-21700-battery-holder-with-21-75mm-bore-diameter/,0.13
+jst xh 3s balance wire,1,balance charging - cut one end for the pack,https://robu.in/product/jst-xh-3s-wire-extension-20cm-1pcsbag/,0.93
+xt60 female wire 12awg,1,battery side plug,https://robu.in/product/safeconnect-xt-60-female-12awg-25cm-connector-pigtail-cable/,1.39
+xt60 male wire 12awg,1,bottom plate side plug,https://robu.in/product/safeconnect-xt-60-male-12awg-25cm-connector-pigtail-cable/,1.39
+imax b6ac charger,1,charges the battery - use li-ion 3s mode,https://robu.in/product/imax-b6-ac-chargerdischarger-1-6-cells-copy/,27.60
+battery voltage checker with buzzer,1,low battery alarm,https://robu.in/product/lipo-battery-voltage-checker-1s-8s-with-buzzer/,1.61
+battery strap 30cm,2,holds the battery,https://robu.in/product/pro-range-30cm-lipo-battery-strap-belt-reusable-cable-tie-wrap/,0.61
+12a step down buck converter,1,battery to 5v for jetson - set to 5v with multimeter before connecting,https://robu.in/product/dc-dc-buck-converter-step-down-power-supply-module/,2.91
+dc jack 5.5 x 2.1 mm male,1,5v into the jetson,https://robu.in/product/safeconnect-dc-jack-male-connector-21mm-x-55mm-18awg-20cm-pigtail-cable/,0.44
+flysky fs-i6 with ia6b receiver,1,remote for arming and taking control back,https://robu.in/product/flysky-fs-i6-2-4g-6ch-ppm-rc-transmitter-with-fs-ia6b-receiver/,62.25
+microsd card 64gb,1,jetson storage,https://robu.in/product/sandisk-ultra-go-64gb-micro-sd-card-140mbs-r-class-10-memory-card/,20.56
+micro usb cable,1,cube to jetson,https://robu.in/product/micro-usb-a-to-micro-b-cable-120cm/,0.53
+female to female jumper wires,1,receiver to cube,https://robu.in/product/10cm-female-female-breadboard-jumper-dupont-2-54mm-1p-1p-cable-40-pcs/,0.49
+16awg silicone wire kit,1,esc and power board wires,https://robu.in/product/pro-range-16awg-silicone-wire-kit-5colors-x-4m20m/,12.55
+heat shrink kit,1,covers the solder joints,https://robu.in/product/31-heat-shrink-tube-kit-139pcs-triple-protection/,3.45
+kapton tape 25mm,1,battery pack insulation,https://robu.in/product/kapton-tape-25mm-300-degree/,2.37
+solder wire 50g,1,soldering the bottom plate,https://robu.in/product/solder-wire-1-00mm-50gm/,3.25
+m3 standoff and screw kit,1,mounting jetson and cube,https://robu.in/product/pro-range-120pcs-m3-hexagon-copper-pillar-screw-kit/,5.40
+zip ties 100mm pack,1,holding the cables,https://robu.in/product/nylon-cable-zip-ties-100mm-100pcs-bag-1-bag/,0.34
+pla filament 1kg,1,camera mount and prop guards,https://robu.in/product/numakers-pla-filament-pitch-black-1-75-mm-1-kg/,8.45

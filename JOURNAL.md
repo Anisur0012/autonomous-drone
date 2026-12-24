@@ -36,7 +36,7 @@ this one is a mix some parts i modelled and some i downloaded and then i put the
 
 ![full f450 assembly](docs/journal/cad_f450.png)
 
-**Total time spent: 6h**
+**Total time spent: 3h**
 
 ## December 21, 2026: getting gazebo to run on mac
 
@@ -52,7 +52,7 @@ now it makes a map from the lidar and picks a place it hasnt seen and goes there
 
 ![first map of the small maze](docs/journal/v2_first_map.png)
 
-**Total time spent: 1h**
+**Total time spent: 3h**
 
 ## December 22, 2026: bigger maze broke the map and slam fixed it
 
@@ -64,7 +64,7 @@ changed my own mapping to slam toolbox it matches the lidar scans and corrects t
 
 ![same type of maze but with slam](docs/journal/v5_slam_map.png)
 
-**Total time spent: 1h**
+**Total time spent: 2h**
 
 ## December 22, 2026: teaching it to see survivors
 
@@ -72,7 +72,7 @@ put a camera on the robot and 6 dummies in the maze trained a small yolo11n mode
 
 ![yolo finding the dummies](docs/journal/v6_yolo_validation.png)
 
-**Total time spent: 1h**
+**Total time spent: 2.5h**
 
 ## December 22, 2026: it says searching but not moving
 
@@ -80,7 +80,7 @@ joined everything together map + camera + survivor count + timer + return home f
 
 ![stuck at home](docs/journal/v7_stuck_at_home.png)
 
-**Total time spent: 1h**
+**Total time spent: 1.5h**
 
 ## December 22, 2026: first full mission and then counting the same survivor again
 
@@ -94,7 +94,7 @@ made the arena 15 x 15 m with 8 rooms and 6 survivors at 4:54 it said 5 survivor
 
 ![too many markers in same rooms](docs/journal/v8_duplicate_survivors.png)
 
-**Total time spent: 1h**
+**Total time spent: 2h**
 
 ## December 22, 2026: under 10 minutes
 
@@ -152,7 +152,7 @@ changed the car to the f450 in gazebo a drone dosent stop like a car it drifts s
 
 ![dashboard when the drone just started searching](docs/journal/drone_dashboard_start.png)
 
-**Total time spent: 1h**
+**Total time spent: 2h**
 
 ## December 23, 2026: drone finds all 6 and 7 inch props are ready
 
@@ -168,7 +168,7 @@ changed to 7 inch props so the drone gets smaller first run 9:49 and the next on
 
 [9:49 run](mission_reports/drone_7inch_2026-12-23_1517.html) and [8:59 run](mission_reports/drone_7inch_2026-12-23_1604.html)
 
-**Total time spent: 1h**
+**Total time spent: 3h**
 
 ## December 24, 2026: making it run on the jetson
 
@@ -178,7 +178,7 @@ till now everything was only for gazebo on my mac so made one more version which
 
 [how to run it on jetson](code/airmouse_drone/JETSON.md)
 
-**Total time spent: 1h**
+**Total time spent: 2.5h**
 
 ## December 24, 2026: setting up the repo
 
